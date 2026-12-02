@@ -5,8 +5,12 @@ import { ArrowUpRight, Globe, Mail, MapPin, Menu, X } from "lucide-react";
 import { BRAND, FOOTER_CONTACT, MARQUEE_ITEMS, NAV_LINKS } from "../data/siteData";
 import { InfiniteMarquee, MagneticButton } from "./motion/MotionPrimitives";
 
+const GLASS_BAR_STYLE =
+  "border-[#60A5FA]/35 bg-[#0F172A]/75 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.2),inset_0_-1px_0_rgba(96,165,250,0.12),0_18px_44px_rgba(2,6,23,0.78)]";
+
 export default function LayoutShell({ children }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
@@ -14,48 +18,81 @@ export default function LayoutShell({ children }) {
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 24);
+    };
+
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   return (
     <div className="flowra-ambient-bg min-h-screen flex flex-col text-[#F8FAFC] selection:bg-[#2563EB] selection:text-[#F8FAFC]">
-      {/* Glassmorphic Sticky Navbar */}
-      <header className="sticky top-0 z-50 px-4 pt-3 sm:px-8">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 rounded-2xl border border-[#60A5FA]/25 bg-[#0F172A]/65 px-5 py-3 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_16px_40px_rgba(2,6,23,0.72)]">
+      {/* Scroll-Reactive Navbar: Same Liquid-Glass Effect Full & Shrunk */}
+      <header
+        className={`sticky top-0 z-50 transition-all duration-300 ease-out ${
+          scrolled ? "px-4 pt-3 sm:px-8" : "px-0 pt-0"
+        }`}
+      >
+        <div
+          className={`mx-auto flex items-center justify-between gap-4 transition-all duration-300 ease-out ${GLASS_BAR_STYLE} ${
+            scrolled
+              ? "max-w-5xl rounded-full px-5 py-2"
+              : "w-full max-w-full rounded-none px-5 py-3 sm:px-8"
+          }`}
+        >
           {/* Left: Brand Logo */}
           <div className="shrink-0">
             <Link
               to="/"
-              className="inline-flex items-center shrink-0 transition-opacity duration-200 hover:opacity-90"
+              className="group inline-flex items-center shrink-0 rounded-xl px-1.5 py-1 transition-all duration-200 hover:bg-[#0F172A]/60"
               aria-label="Sofsure home"
             >
               <img
                 src={BRAND.logo}
                 alt={BRAND.name}
-                className="h-10 w-auto object-contain rounded-md"
+                className="h-9 sm:h-10 w-auto object-contain rounded-md transition-transform duration-200 group-hover:scale-[1.02]"
                 style={{
                   filter:
-                    "contrast(1.15) brightness(1.35) drop-shadow(0 0 10px rgba(96, 165, 250, 0.22))",
+                    "contrast(1.15) brightness(1.35) drop-shadow(0 0 12px rgba(96, 165, 250, 0.25))",
                 }}
               />
             </Link>
           </div>
 
-          {/* Center: Glass Nav Menu (Minimalist Hover/Active Transitions) */}
+          {/* Center: Liquid-Glass Nav Capsule with Shared Active Pill */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-1 rounded-full border border-[#60A5FA]/20 bg-[#020617]/55 p-1.5 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+            className="hidden md:flex items-center gap-1 rounded-full border border-[#60A5FA]/25 bg-[#020617]/65 p-1 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
           >
             {NAV_LINKS.map((item) => (
               <NavLink key={item.path} to={item.path}>
                 {({ isActive }) => (
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium tracking-wide transition-colors duration-200 ${
+                    className={`relative inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium tracking-wide transition-colors duration-200 ${
                       isActive
-                        ? "border border-[#60A5FA]/45 bg-[#2563EB]/35 text-[#F8FAFC] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]"
-                        : "border border-transparent text-[#F8FAFC]/75 hover:bg-[#0F172A]/75 hover:text-[#F8FAFC]"
+                        ? "text-[#F8FAFC]"
+                        : "text-[#F8FAFC]/70 hover:text-[#F8FAFC]"
                     }`}
                   >
-                    <span>{item.label}</span>
+                    {isActive && (
+                      <motion.span
+                        layoutId="activeNavPill"
+                        transition={{
+                          type: "spring",
+                          stiffness: 380,
+                          damping: 32,
+                        }}
+                        className="absolute inset-0 -z-0 rounded-full border border-[#60A5FA]/45 bg-gradient-to-b from-[#2563EB]/45 to-[#1E3A8A]/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_14px_rgba(37,99,235,0.28)]"
+                      />
+                    )}
+                    <span className="relative z-10">{item.label}</span>
                     {item.badge && (
-                      <sup className="text-[10px] font-bold text-[#60A5FA]">{item.badge}</sup>
+                      <sup className="relative z-10 text-[10px] font-semibold text-[#60A5FA]">
+                        {item.badge}
+                      </sup>
                     )}
                   </span>
                 )}
@@ -63,12 +100,12 @@ export default function LayoutShell({ children }) {
             ))}
           </nav>
 
-          {/* Right: Glass "Let's talk" CTA */}
+          {/* Right: "Let's talk" CTA */}
           <div className="hidden md:flex shrink-0">
             <MagneticButton
               to="/contact"
               variant="primary"
-              className="!px-5 !py-2.5 text-xs !bg-[#2563EB]/75 hover:!bg-[#2563EB] !backdrop-blur-xl !border !border-[#60A5FA]/50 !shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_28px_rgba(37,99,235,0.4)]"
+              className="!px-5 !py-2.5 text-xs !bg-[#2563EB]/85 hover:!bg-[#2563EB] !backdrop-blur-xl !border !border-[#60A5FA]/50 !shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_28px_rgba(37,99,235,0.4)]"
             >
               Let&apos;s talk <ArrowUpRight className="h-3.5 w-3.5" />
             </MagneticButton>
@@ -80,7 +117,7 @@ export default function LayoutShell({ children }) {
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-label="Toggle navigation"
             aria-expanded={menuOpen}
-            className="md:hidden rounded-xl border border-[#60A5FA]/30 bg-[#0F172A]/80 p-2.5 text-[#F8FAFC] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] transition-colors duration-200 hover:bg-[#1E3A8A]/45 cursor-pointer"
+            className="md:hidden rounded-full border border-[#60A5FA]/30 bg-[#0F172A]/85 p-2.5 text-[#F8FAFC] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.14)] transition-colors duration-200 hover:bg-[#1E3A8A]/45 cursor-pointer"
           >
             {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -94,22 +131,22 @@ export default function LayoutShell({ children }) {
               animate={{ height: "auto", opacity: 1, y: 0 }}
               exit={{ height: 0, opacity: 0, y: -8 }}
               transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className="mx-auto mt-2 max-w-7xl overflow-hidden rounded-2xl border border-[#60A5FA]/25 bg-[#0F172A]/85 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_45px_rgba(2,6,23,0.8)] md:hidden"
+              className="mx-auto mt-2 max-w-5xl overflow-hidden rounded-3xl border border-[#60A5FA]/30 bg-[#0F172A]/90 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_20px_45px_rgba(2,6,23,0.85)] md:hidden"
             >
               <nav className="flex flex-col gap-2 px-5 py-5">
                 {NAV_LINKS.map((item) => (
                   <NavLink key={item.path} to={item.path}>
                     {({ isActive }) => (
                       <div
-                        className={`flex items-center justify-between rounded-xl px-4 py-2.5 text-base font-medium transition-colors duration-200 ${
+                        className={`flex items-center justify-between rounded-2xl px-4 py-2.5 text-base font-medium transition-colors duration-200 ${
                           isActive
-                            ? "border border-[#60A5FA]/40 bg-[#2563EB]/25 text-[#60A5FA]"
-                            : "text-[#F8FAFC]/85 hover:bg-[#1E3A8A]/35 hover:text-[#F8FAFC]"
+                            ? "border border-[#60A5FA]/45 bg-[#2563EB]/30 text-[#F8FAFC]"
+                            : "text-[#F8FAFC]/80 hover:bg-[#1E3A8A]/35 hover:text-[#F8FAFC]"
                         }`}
                       >
                         <span>{item.label}</span>
                         {item.badge && (
-                          <span className="rounded-full bg-[#2563EB]/30 px-2.5 py-0.5 text-xs text-[#60A5FA]">
+                          <span className="rounded-full bg-[#2563EB]/35 px-2.5 py-0.5 text-xs text-[#60A5FA]">
                             {item.badge}
                           </span>
                         )}
@@ -119,7 +156,7 @@ export default function LayoutShell({ children }) {
                 ))}
                 <Link
                   to="/contact"
-                  className="mt-2 inline-flex items-center justify-center gap-2 rounded-full border border-[#60A5FA]/50 bg-[#2563EB]/80 hover:bg-[#2563EB] px-5 py-3 text-sm font-semibold text-[#F8FAFC] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_28px_rgba(37,99,235,0.38)] transition-colors duration-200"
+                  className="mt-2 inline-flex items-center justify-center gap-2 rounded-full border border-[#60A5FA]/50 bg-[#2563EB]/85 hover:bg-[#2563EB] px-5 py-3 text-sm font-medium text-[#F8FAFC] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_28px_rgba(37,99,235,0.38)] transition-colors duration-200"
                 >
                   Let&apos;s talk <ArrowUpRight className="h-4 w-4" />
                 </Link>
@@ -164,7 +201,7 @@ export default function LayoutShell({ children }) {
                 <img
                   src={BRAND.logo}
                   alt={BRAND.name}
-                  className="h-15 w-auto object-contain rounded-md"
+                  className="h-10 w-auto object-contain rounded-md"
                   style={{
                     filter:
                       "contrast(1.15) brightness(1.35) drop-shadow(0 0 10px rgba(96, 165, 250, 0.22))",
